@@ -1,0 +1,148 @@
+{
+  "name": "Agente de Amenazas",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "agente-amenazas",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.3,
+      "position": [
+        -288,
+        -128
+      ],
+      "id": "a0d77853-af26-4ad7-b632-44e02c252249",
+      "name": "Webhook",
+      "webhookId": "0c8a674f-b8f7-4857-8d84-5323d099332d"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Analiza la IP {{ $json.body.ip }}. Usa la herramienta \"Lista Negra\" para verificar su reputación y devuelve el resultado en formato JSON.",
+        "options": {
+          "systemMessage": "Eres un analista de seguridad SOC. Tu tarea es analizar IPs usando la herramienta disponible. \nResponde SIEMPRE usando estrictamente este formato JSON:\n{\n  \"ip_analizada\": \"la ip\",\n  \"nivel_riesgo\": \"Bajo/Medio/Alto/Crítico\",\n  \"resumen_ejecutivo\": \"breve explicación\",\n  \"accion_recomendada\": \"qué hacer\"\n}"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        -96,
+        -128
+      ],
+      "id": "a5d4051d-e176-456a-af4f-9b8856649ccf",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "model": "qwen2.5:7b",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOllama",
+      "typeVersion": 1,
+      "position": [
+        -96,
+        64
+      ],
+      "id": "b49f0bef-62b9-4c26-825d-23d1e6c41c29",
+      "name": "Ollama Chat Model",
+      "credentials": {
+        "ollamaApi": {
+          "id": "nmlbHClEc5eJcxoj",
+          "name": "Ollama account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json.output }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        208,
+        -128
+      ],
+      "id": "b1b819c4-3f3f-479b-87f1-2e57a510d255",
+      "name": "Respond to Webhook"
+    },
+    {
+      "parameters": {
+        "description": "Úsala para verificar si una IP está reportada en la base de datos de amenazas interna.",
+        "jsCode": "// Obtenemos lo que envíe la IA, o usamos la IP del laboratorio por defecto\nlet consulta = $input.query || \"185.220.101.1\"; \nlet consultaString = String(consulta);\n\nconst ipsMaliciosas = [\"185.220.101.1\", \"10.0.0.5\", \"192.168.1.100\"];\n\n// Verificamos si la IP está en la lista\nif (consultaString.includes(\"185.220.101.1\") || ipsMaliciosas.includes(consultaString)) {\n  return \"ALERTA: La IP se encuentra en la lista negra. Reportada por actividad de botnet y escaneo.\";\n} else {\n  return \"La IP no se encuentra en la lista negra local. Parece limpia.\";\n}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolCode",
+      "typeVersion": 1.3,
+      "position": [
+        96,
+        80
+      ],
+      "id": "7d56db9f-06ce-40f1-bd23-275e248104cf",
+      "name": "Lista Negra"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ollama Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lista Negra": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "6faa0d10-170d-49ef-91ac-4b4243fdae19",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "d0d9a1c5b6a6cb25fa01aea93bff00b4d746a91e817d1cdcfb3bcb4a35697165"
+  },
+  "nodeGroups": [],
+  "id": "KZkXPCm9L3cTcLHt",
+  "tags": []
+}
